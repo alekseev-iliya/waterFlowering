@@ -113,6 +113,10 @@
     <button class="add-btn" onclick="addPlant()">add</button>
   </div>
 
+  <div class="input-card">
+    <button class="save-btn" id="downloadBackup" type="button">Скачать резервную копию</button>
+    <p id="backupOutput" role="status" hidden></p>
+  </div>
   <div id="list"></div>
 </div>
 
@@ -255,6 +259,31 @@
     selectedId = null;
     render();
   }
+
+  document.getElementById("downloadBackup").addEventListener("click", () => {
+    const status = document.getElementById("backupOutput");
+    status.hidden = false;
+    try {
+      const current = JSON.parse(localStorage.getItem("plants") || "[]");
+      if (!Array.isArray(current) || !current.length) {
+        status.textContent = "На этом экране нет растений для копирования. Откройте приложение так, как обычно открываете свой список.";
+        return;
+      }
+      const data = { format: "waterflowering", version: 1, plants: current };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "waterflowering-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      status.textContent = "Скачивание началось. Растений в копии: " + current.length + ".";
+    } catch (error) {
+      status.textContent = "Не удалось скачать копию. Данные не изменены.";
+    }
+  });
 
   render();
 </script>
