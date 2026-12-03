@@ -1,3 +1,5 @@
+import {sendWateringReminders} from './reminders.mjs';
+
 const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
 const json = (body, status = 200) => Response.json(body, { status, headers });
 
@@ -46,6 +48,9 @@ async function authorized(request, secret) {
 }
 
 export default {
+  async scheduled(controller, env) {
+    await sendWateringReminders(controller, env);
+  },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path !== '/api/sync') return path.startsWith('/api/') ? json({error:'Not found'},404) : env.ASSETS.fetch(request);

@@ -13,5 +13,10 @@
       "database_name": "waterflowering-sync-preview",
       "database_id": "00000000-0000-0000-0000-000000000000"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": [
+      "0 10 * * *"
+    ]
+  }
 }
