@@ -113,15 +113,29 @@
     <button class="add-btn" onclick="addPlant()">add</button>
   </div>
 
+  <div class="input-card">
+    <details>
+      <summary>Backup &amp; restore</summary>
+      <p>Save a copy of your plants or restore one on this device.</p>
+      <button type="button" class="save-btn" id="exportBackup">Download backup</button>
+      <button type="button" class="back-btn" id="chooseBackup">Restore from file</button>
+      <input type="file" id="backupFile" accept=".json,application/json" hidden>
+      <button type="button" class="back-btn" id="undoRestore" hidden>Undo last restore</button>
+      <p id="backupStatus" role="status"></p>
+    </details>
+  </div>
   <div id="list"></div>
 </div>
 
 <script>
-  let plants = JSON.parse(localStorage.getItem("plants") || "[]");
+  const PLANTS_KEY = "plants";
+  const RESTORE_KEY = "waterflowering-before-restore";
+  const BACKUP_FORMAT = "waterflowering";
+  let plants = JSON.parse(localStorage.getItem(PLANTS_KEY) || "[]");
   let selectedId = null;
 
   function save() {
-    localStorage.setItem("plants", JSON.stringify(plants));
+    localStorage.setItem(PLANTS_KEY, JSON.stringify(plants));
   }
 
   function getDaysLeft(p) {
@@ -163,10 +177,11 @@
       el.className = `card ${status}`;
 
       el.innerHTML = `
-        <div class="title">${p.name}</div>
+        <div class="title"></div>
         <div class="status">${daysLeft}d</div>
       `;
 
+      el.querySelector(".title").textContent = p.name;
       el.onclick = () => {
         selectedId = p.id;
         render();
@@ -186,11 +201,11 @@
     el.className = "card normal";
 
     el.innerHTML = `
-      <div class="title">${p.name}</div>
+      <div class="title"></div>
 
-      <div class="meta">Last: ${p.lastWatering}</div>
-      <div class="meta">Interval: ${p.interval} days</div>
-      <div class="meta">Next: ${next.toISOString().split("T")[0]}</div>
+      <div class="meta last"></div>
+      <div class="meta interval"></div>
+      <div class="meta">Next: ${Number.isFinite(next.getTime()) ? next.toISOString().slice(0, 10) : "Unknown"}</div>
 
       <input id="editInterval" type="number" placeholder="new interval">
 
@@ -200,12 +215,19 @@
       <button class="back-btn" onclick="back()">back</button>
     `;
 
+    el.querySelector(".title").textContent = p.name;
+    el.querySelector(".last").textContent = "Last: " + p.lastWatering;
+    el.querySelector(".interval").textContent = "Interval: " + p.interval + " days";
     list.appendChild(el);
   }
 
   function addPlant() {
     const name = document.getElementById("name").value;
-    const days = parseInt(document.getElementById("days").value);
+    const days = Number(document.getElementById("days").value);
+    if (!name.trim() || !Number.isSafeInteger(days) || days < 1) {
+      alert("Enter a plant name and a positive whole-number watering interval.");
+      return;
+    }
 
     let lastWatering = document.getElementById("lastWatering").value;
     if (!lastWatering) {
@@ -233,9 +255,9 @@
 
   function updateInterval() {
     const p = plants.find(x => x.id === selectedId);
-    const val = parseInt(document.getElementById("editInterval").value);
+    const val = Number(document.getElementById("editInterval").value);
 
-    if (!val || val <= 0) return;
+    if (!Number.isSafeInteger(val) || val < 1) return;
 
     p.interval = val;
     save();
@@ -255,6 +277,100 @@
     selectedId = null;
     render();
   }
+
+  const backupStatus = document.getElementById("backupStatus");
+  const backupFile = document.getElementById("backupFile");
+  const undoRestore = document.getElementById("undoRestore");
+  const MAX_BACKUP_SIZE = 2 * 1024 * 1024;
+  undoRestore.hidden = localStorage.getItem(RESTORE_KEY) === null;
+
+  function parseBackup(text) {
+    const data = JSON.parse(text);
+    if (!data || data.format !== BACKUP_FORMAT || data.version !== 1 || !Array.isArray(data.plants)) {
+      throw new Error("Not a supported WaterFlowering backup.");
+    }
+    const ids = new Set();
+    return data.plants.map((p, index) => {
+      const row = "Plant " + (index + 1);
+      if (!p || typeof p.id !== "string" || !p.id.trim() || ids.has(p.id) || typeof p.name !== "string") {
+        throw new Error(row + " has missing or duplicate data.");
+      }
+      if (!Number.isSafeInteger(p.interval) || p.interval < 1) {
+        throw new Error(row + " has an invalid watering interval. Fix it in the original app and download a new backup.");
+      }
+      if (typeof p.lastWatering !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(p.lastWatering)) {
+        throw new Error(row + " has an invalid watering date.");
+      }
+      const date = new Date(p.lastWatering + "T00:00:00Z");
+      if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== p.lastWatering) {
+        throw new Error(row + " has an invalid watering date.");
+      }
+      ids.add(p.id);
+      return { id: p.id, name: p.name, interval: p.interval, lastWatering: p.lastWatering };
+    });
+  }
+
+  document.getElementById("exportBackup").addEventListener("click", () => {
+    const data = { format: BACKUP_FORMAT, version: 1, plants };
+    const blob = new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" });
+    if (blob.size > MAX_BACKUP_SIZE) {
+      backupStatus.textContent = "The list is too large for this version of backup and restore.";
+      return;
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "waterflowering-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    backupStatus.textContent = "Backup download started (" + plants.length + " plants).";
+  });
+
+  document.getElementById("chooseBackup").addEventListener("click", () => backupFile.click());
+  backupFile.addEventListener("change", async () => {
+    const file = backupFile.files[0];
+    backupFile.value = "";
+    if (!file) return;
+    try {
+      if (file.size > MAX_BACKUP_SIZE) throw new Error("Backup files must be 2 MB or smaller.");
+      const restored = parseBackup(await file.text());
+      const previous = localStorage.getItem(PLANTS_KEY) ?? "[]";
+      const currentCount = JSON.parse(previous).length;
+      if (currentCount && !confirm("Replace your current " + currentCount + " plants with " + restored.length + " from this backup?")) {
+        backupStatus.textContent = "Restore canceled.";
+        return;
+      }
+      localStorage.setItem(RESTORE_KEY, previous);
+      undoRestore.hidden = false;
+      localStorage.setItem(PLANTS_KEY, JSON.stringify(restored));
+      plants = restored;
+      selectedId = null;
+      render();
+      backupStatus.textContent = "Restored " + plants.length + " plants.";
+    } catch (error) {
+      const reason = error instanceof SyntaxError ? "The file or the current plant list is not valid JSON." : error.message;
+      backupStatus.textContent = "Could not restore the backup: " + reason;
+    }
+  });
+
+  undoRestore.addEventListener("click", () => {
+    const previous = localStorage.getItem(RESTORE_KEY);
+    if (previous === null || !confirm("Go back to the list from before the last restore? This replaces your current list.")) return;
+    try {
+      const restored = JSON.parse(previous);
+      localStorage.setItem(PLANTS_KEY, previous);
+      localStorage.removeItem(RESTORE_KEY);
+      undoRestore.hidden = true;
+      plants = restored;
+      selectedId = null;
+      render();
+      backupStatus.textContent = "Restored the previous list.";
+    } catch (error) {
+      backupStatus.textContent = "Could not restore the previous list: " + error.message;
+    }
+  });
 
   render();
 </script>
