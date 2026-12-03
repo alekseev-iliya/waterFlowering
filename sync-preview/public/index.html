@@ -103,25 +103,59 @@
     #syncStatus, #message { font-size: 15px; }
     summary, button { cursor: pointer; }
     .card-select { color: #1c1c1e; text-align: left; margin: 0; border: 0; }
+    .settings-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .45rem;
+      min-height: 44px;
+      margin-bottom: 12px;
+      list-style: none;
+    }
+    .settings-title::-webkit-details-marker { display: none; }
+    .settings-title h2 { margin: 0; }
+    .settings-title::after {
+      content: "";
+      width: .43rem;
+      height: .43rem;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    #settingsMenu[open] > .settings-title::after {
+      transform: translateY(2px) rotate(225deg);
+    }
+    .settings-title:focus-visible { outline: 2px solid #007aff; outline-offset: 2px; }
   </style>
 </head>
 
 <body>
 <main class="container">
-  <h2>WaterFlowering</h2>
-  <div class="input-card">
-    <details id="cloudDetails">
-      <summary>Cloud sync</summary>
-      <form id="connectForm">
-        <label for="key">Household key</label>
-        <input id="key" type="password" minlength="24" maxlength="128" autocomplete="off" required />
-        <button class="save-btn">Connect</button>
-      </form>
-      <button type="button" class="back-btn" id="disconnect" hidden>Disconnect cloud sync</button>
-      <p>The local copy stays on this device when you disconnect.</p>
-    </details>
-    <p id="syncStatus" role="status"></p>
-  </div>
+  <details id="settingsMenu">
+    <summary class="settings-title"><h2>WaterFlowering</h2></summary>
+    <div class="input-card">
+      <details id="cloudDetails">
+        <summary>Cloud sync</summary>
+        <form id="connectForm">
+          <label for="key">Household key</label>
+          <input id="key" type="password" minlength="24" maxlength="128" autocomplete="off" required />
+          <button class="save-btn">Connect</button>
+        </form>
+        <button type="button" class="back-btn" id="disconnect" hidden>Disconnect cloud sync</button>
+        <p>The local copy stays on this device when you disconnect.</p>
+      </details>
+      <p id="syncStatus" role="status"></p>
+    </div>
+    <section class="input-card">
+      <details>
+        <summary>Backup &amp; import</summary>
+        <p>Import adds missing plants by ID. It does not replace existing plants.</p>
+        <button type="button" class="save-btn" id="exportBackup">Download backup</button>
+        <button type="button" class="back-btn" id="chooseBackup">Import from file</button>
+        <input type="file" id="backupFile" accept=".json,application/json" hidden />
+      </details>
+    </section>
+  </details>
   <form id="addForm" class="input-card">
     <input id="plantName" aria-label="Plant name" placeholder="Plant name" maxlength="200" required />
     <input id="days" aria-label="Watering interval in days" type="number" placeholder="Watering interval (days)" min="1" max="36500" step="1" required />
@@ -129,15 +163,6 @@
     <input id="date" type="date" />
     <button class="add-btn">Add plant</button>
   </form>
-  <section class="input-card">
-    <details>
-      <summary>Backup &amp; import</summary>
-      <p>Import adds missing plants by ID. It does not replace existing plants.</p>
-      <button type="button" class="save-btn" id="exportBackup">Download backup</button>
-      <button type="button" class="back-btn" id="chooseBackup">Import from file</button>
-      <input type="file" id="backupFile" accept=".json,application/json" hidden />
-    </details>
-  </section>
   <p id="message" role="status"></p>
   <div id="list"></div>
 </main>
