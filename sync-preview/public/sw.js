@@ -1,4 +1,4 @@
-const CACHE='waterflowering-shell-v2';
+const CACHE='waterflowering-shell-v3';
 const ASSETS=new Set(['/','/app.mjs','/sync.mjs']);
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...ASSETS])));

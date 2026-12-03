@@ -26,7 +26,15 @@ function render() {
   const selected=plants.find(p=>p.id===selectedId);
   list.replaceChildren();
   if (selected) {
-    const card=element('div','','card normal');
+    const card=element('div','','card normal plant-detail');
+    const goBack=()=>{selectedId=undefined;render();};
+    card.addEventListener('click',event=>{
+      const target=event.target instanceof Element ? event.target : event.target?.parentElement;
+      if (!target || event.defaultPrevented || target.closest(
+        'button,input,textarea,select,label,a,summary,[role="button"],[contenteditable]'
+      )) return;
+      goBack();
+    });
     const edit=element('input','');
     edit.type='number';edit.min='1';edit.max='36500';edit.step='1';
     edit.setAttribute('aria-label','New watering interval'); edit.value=selected.interval;
@@ -40,7 +48,7 @@ function render() {
       button('Delete','delete-btn',()=>{
         if(confirm('Delete this plant from the shared list?')) {selectedId=undefined;change([{kind:'delete',id:selected.id}]);}
       }),
-      button('Back','back-btn',()=>{selectedId=undefined;render();}));
+      button('Back','back-btn',goBack));
     list.append(card);
     return;
   }
