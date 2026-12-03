@@ -58,7 +58,7 @@ function render() {
     const days=daysUntil(p,today);
     const card=button('', 'card card-select '+(days<0?'danger':days<=2?'warning':'normal'),()=>{selectedId=p.id;render();});
     card.append(element('div', p.name || 'Unnamed plant', 'title'),
-      element('div', days===0 ? 'Due today' : days<0 ? (-days)+'d overdue' : days+'d', 'status'));
+      element('div', days===0 ? 'Полить сегодня' : days<0 ? 'Полив пропущен дней: '+(-days) : days+'d', 'status'));
     list.append(card);
   }
 }

@@ -17,12 +17,17 @@ test('plant detail closes from its text and background but not its controls',asy
     if(!dom.has(id))dom.set(id,new El('div'));
     return dom.get(id);
   };
+  const now=new Date();
+  const dateAgo=days=>{
+    const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-days);
+    return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+  };
   const globals={
     Element:El,
     document:{getElementById:get,createElement:tag=>new El(tag)},
     window:{addEventListener(){}},
     navigator:{onLine:false},
-    localStorage:{getItem:k=>k===cacheKey?JSON.stringify({revision:1,plants:[{id:'one',name:'Test fern',interval:7,lastWatering:'2026-12-03'}],pending:[]}):null},
+    localStorage:{getItem:k=>k===cacheKey?JSON.stringify({revision:1,plants:[{id:'one',name:'Test fern',interval:7,lastWatering:dateAgo(10)},{id:'two',name:'Today fern',interval:7,lastWatering:dateAgo(7)},{id:'three',name:'Future fern',interval:7,lastWatering:dateAgo(5)}],pending:[]}):null},
     sessionStorage:{getItem:()=>null},
     setInterval:()=>0,
   };
@@ -31,6 +36,9 @@ test('plant detail closes from its text and background but not its controls',asy
   try {
     await import('../public/app.mjs');
     const card=()=>get('list').children[0];
+    assert.deepEqual(get('list').children.map(el=>el.children[1].textContent),[
+      'Полив пропущен дней: 3','Полить сегодня','2d'
+    ]);
     const open=()=>card().handlers.click();
     const surface=target=>card().handlers.click({target,defaultPrevented:false});
     const isGrid=()=>assert.match(card().className,/card-select/);
