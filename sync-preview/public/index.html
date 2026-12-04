@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="referrer" content="no-referrer" />
+  <title>WaterFlowering</title>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --milk: #f7f5ee;
+      --paper: #fffdf8;
+      --graphite: #272d28;
+      --muted: #565f54;
+      --line: #dedfd4;
+      --green: #355542;
+      --sage: #e6ede1;
+      --late: #8c4234;
+      --today: #705718;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      background: var(--milk);
+      color: var(--graphite);
+      font: 16px/1.45 system-ui, sans-serif;
+    }
+    .container {
+      max-width: 640px;
+      margin-inline: auto;
+      padding: clamp(20px, 6vw, 48px)
+        max(clamp(12px, 4vw, 24px), env(safe-area-inset-right))
+        max(32px, env(safe-area-inset-bottom))
+        max(clamp(12px, 4vw, 24px), env(safe-area-inset-left));
+    }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(28px, 8.5vw, 48px); line-height: 1.1; letter-spacing: -.05em; }
+    h2 { font-size: 19px; line-height: 1.25; letter-spacing: -.025em; }
+    button, input, summary { font: inherit; }
+    button, summary { cursor: pointer; touch-action: manipulation; }
+    button, input { min-height: 44px; border-radius: 10px; }
+    button {
+      border: 1px solid transparent;
+      padding: 8px 12px;
+      background: var(--sage);
+      color: var(--green);
+      font-weight: 650;
+    }
+    button:active { filter: brightness(.92); }
+    button:disabled { opacity: .6; cursor: wait; }
+    :focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+    input {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      color: var(--graphite);
+    }
+    input[type="date"] { appearance: none; }
+    form { display: grid; gap: 8px; }
+    label { color: var(--muted); font-size: 14px; }
+    .input-card, .plant-detail {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .input-card + .input-card { margin-top: 8px; }
+    .input-card p { margin-block: 8px; color: var(--muted); font-size: 14px; }
+    .settings-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 48px;
+      margin-bottom: 12px;
+      list-style: none;
+    }
+    .settings-title::-webkit-details-marker { display: none; }
+    .settings-title::after {
+      content: '';
+      flex: 0 0 8px;
+      height: 8px;
+      margin-right: 8px;
+      border-right: 2px solid var(--green);
+      border-bottom: 2px solid var(--green);
+      transform: translateY(-2px) rotate(45deg);
+    }
+    #settingsMenu[open] > .settings-title::after { transform: translateY(2px) rotate(225deg); }
+    .input-card summary, .add-panel summary { min-height: 44px; line-height: 1.25; padding: 12px 0; }
+    .add-panel {
+      margin-block: 16px 22px;
+      padding-inline: 14px;
+      border-radius: 12px;
+      background: var(--sage);
+      color: var(--green);
+      font-weight: 650;
+    }
+    .add-panel form { margin: 0 -14px; font-weight: 400; }
+    .add-btn, .save-btn { background: var(--green); color: #fff; }
+    .delete-btn { color: var(--late); background: #f5e9e3; }
+    .plant-section + .plant-section { margin-top: 24px; }
+    .plant-section h2 { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+    .count { color: var(--muted); font-size: 13px; font-weight: 600; }
+    .danger h2, .danger .status { color: var(--late); }
+    .warning h2, .warning .status { color: var(--today); }
+    .plant-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+      padding: 4px 8px 4px 4px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--paper);
+    }
+    .card-select {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      background: transparent;
+      color: var(--graphite);
+      text-align: left;
+    }
+    .plant-copy { min-width: 0; }
+    .plant-photo {
+      display: grid;
+      place-items: center;
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      overflow: hidden;
+      border-radius: 8px;
+      background: var(--sage);
+      color: var(--green);
+    }
+    .plant-photo img { width: 100%; height: 100%; object-fit: cover; }
+    .plant-detail .plant-photo { width: 100%; height: clamp(150px, 52vw, 300px); border-radius: 12px; }
+    .photo-control { display: inline-flex; flex: 0 0 auto; align-self: flex-start; }
+    .photo-trigger {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      padding: 0;
+      color: var(--green);
+      background: transparent;
+    }
+    .photo-trigger svg { width: 24px; height: 24px; }
+    .plant-detail, #addPhoto { position: relative; }
+    .plant-detail h2 { padding-right: 44px; }
+    .plant-detail > .photo-control { position: absolute; top: 4px; right: 6px; }
+    #addPhoto { display: flex; align-items: center; gap: 8px; }
+    .title, .status { display: block; overflow-wrap: anywhere; }
+    .status { margin-top: 2px; color: var(--muted); font-size: 13px; font-weight: 500; }
+    .water-btn { flex-shrink: 0; min-width: 80px; font-size: 14px; }
+    .plant-detail { display: grid; gap: 10px; overflow-wrap: anywhere; }
+    .plant-detail p, .empty, #message { color: var(--muted); font-size: 14px; }
+    #message:not(:empty) { margin-bottom: 12px; }
+    .empty { margin-bottom: 8px; }
+  </style>
+</head>
+
+<body>
+<main class="container">
+  <details id="settingsMenu">
+    <summary class="settings-title" aria-label="WaterFlowering — синхронизация и резервные копии"><h1>WaterFlowering</h1></summary>
+    <div class="input-card">
+      <details id="cloudDetails">
+        <summary>Облачная синхронизация</summary>
+        <form id="connectForm">
+          <label for="key">Общий ключ</label>
+          <input id="key" type="password" minlength="24" maxlength="128" autocomplete="off" required />
+          <button class="save-btn">Подключить</button>
+        </form>
+        <button type="button" class="back-btn" id="disconnect" hidden>Отключить синхронизацию</button>
+        <p>После отключения локальная копия останется на устройстве.</p>
+      </details>
+      <p id="syncStatus" role="status"></p>
+    </div>
+    <section class="input-card">
+      <details>
+        <summary>Резервная копия и импорт</summary>
+        <p>В копию входят фото с этого устройства. Импорт добавляет недостающие растения и фотографии, сохраняя существующие записи.</p>
+        <button type="button" class="save-btn" id="exportBackup">Скачать резервную копию</button>
+        <button type="button" class="back-btn" id="chooseBackup">Импортировать из файла</button>
+        <input type="file" id="backupFile" accept=".json,application/json" hidden />
+      </details>
+    </section>
+  </details>
+  <details class="add-panel" id="addPanel">
+    <summary>Добавить растение</summary>
+    <form id="addForm" class="input-card">
+      <input id="plantName" aria-label="Название растения" placeholder="Название растения" maxlength="200" required />
+      <input id="days" aria-label="Интервал полива в днях" type="number" placeholder="Интервал полива (дни)" min="1" max="36500" step="1" required />
+      <label for="date">Последний полив (необязательно)</label>
+      <input id="date" type="date" />
+      <div id="addPhoto"></div>
+      <button class="add-btn">Добавить растение</button>
+    </form>
+  </details>
+  <p id="message" role="status"></p>
+  <div id="list"></div>
+</main>
+<script type="module" src="/app.mjs"></script>
+</body>
+</html>
